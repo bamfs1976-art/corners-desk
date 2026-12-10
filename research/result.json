@@ -1,0 +1,25 @@
+{
+ "K": 30,
+ "R": 60,
+ "test_matches": 2967,
+ "brier_base": 0.228141,
+ "brier_model": 0.225451,
+ "loglik_gain": 26.406,
+ "direction_right": 0.6642,
+ "direction_n": 2433,
+ "always_home": 0.6063,
+ "by_league": {
+  "PL": {
+   "n": 989,
+   "gain": 5.35
+  },
+  "LL": {
+   "n": 988,
+   "gain": 13.15
+  },
+  "SA": {
+   "n": 990,
+   "gain": 7.91
+  }
+ }
+}

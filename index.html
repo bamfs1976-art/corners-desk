@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corners Desk: this week's corner numbers</title>
+<meta name="description" content="Corners won and conceded, and tested over/under chances, for the Premier League, La Liga and Serie A. 18+ research, not betting advice.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Corners Desk</h1><span class="tag">Premier League, La Liga, Serie A</span></div>
+    <nav class="links"><a href="index.html">This week</a><a href="club.html">Club tables</a><a href="method.html">How it works</a></nav>
+  </header>
+
+  <p class="notice"><b>18+ research, not betting advice.</b> These are model chances from past corners. The model beats a simple league average in testing, but only by a small margin. Read <a href="method.html">how it works</a> before you rely on it.</p>
+
+  <div class="chips" role="group" aria-label="League">
+    <button class="chip" data-lg="ALL" aria-pressed="true">All</button>
+    <button class="chip" data-lg="PL" aria-pressed="false">Premier League</button>
+    <button class="chip" data-lg="LL" aria-pressed="false">La Liga</button>
+    <button class="chip" data-lg="SA" aria-pressed="false">Serie A</button>
+  </div>
+  <p class="meta" id="meta"></p>
+  <main id="list"><p class="empty">Loading…</p></main>
+
+  <footer class="foot">
+    <p><b>18+ only.</b> This site is research, not betting advice. Bet only what you're happy to lose. Help: <a href="https://www.begambleaware.org/" rel="noopener">BeGambleAware</a>.</p>
+    <p>Market chances are worked out from consensus total-corners prices (Bzzoiro), with the bookmaker margin removed. Match data from Bookings Desk's harvest. Times are UK time.</p>
+  </footer>
+</div>
+<script src="assets/core.js"></script>
+<script src="assets/ui.js"></script>
+<script src="data/corners.js"></script>
+<script src="data/odds.js" onerror="window.ODDS=null"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CornersCore, U = window.CornersUI;
+  var D = typeof CORNERS !== 'undefined' ? CORNERS : null;
+  var O = typeof ODDS !== 'undefined' && ODDS ? ODDS.fixtures || {} : {};
+  var list = document.getElementById('list');
+  if (!D) { list.innerHTML = '<p class="empty">The data file did not load. Try again shortly.</p>'; return; }
+
+  document.getElementById('meta').textContent = 'Data updated ' + U.built(D.built) + ' UK time' +
+    (typeof ODDS !== 'undefined' && ODDS ? '. Market prices ' + U.built(ODDS.built) + '.' : '. No market prices yet.');
+
+  function card(lg, L, fx) {
+    var ch = L.clubs[fx.h], ca = L.clubs[fx.a];
+    var p = C.priceFixture(L.played, fx, O[String(fx.id)]);
+    var hf = C.form(L.played, fx.h, 'home', 5), af = C.form(L.played, fx.a, 'away', 5);
+    var html = '<article class="card"><div class="match-head"><div class="teams">' +
+      (p ? '<div class="xlabel">Expected corners</div>' : '') +
+      '<div class="team">' + U.crest(ch) + U.clubLink(lg, fx.h, ch) + (p ? '<span class="xc">' + U.one(p.exp.home) + '</span>' : '') + '</div>' +
+      '<div class="team">' + U.crest(ca) + U.clubLink(lg, fx.a, ca) + (p ? '<span class="xc">' + U.one(p.exp.away) + '</span>' : '') + '</div>' +
+      '</div><div class="kick"><span class="lg">' + U.esc(lg) + '</span><br>' + (fx.tbc ? 'time TBC' : U.time(fx.d)) + '</div></div>';
+    if (!p) {
+      return html + '<p class="empty">Not enough games yet to price this match.</p></article>';
+    }
+    var leanText = p.lean === 'even' ? 'too close to call'
+      : U.esc((p.lean === 'home' ? ch : ca).name);
+    html += '<div class="summary"><span>Expected total <b>' + U.one(p.exp.total) + '</b></span>' +
+      '<span>League average total <b>' + U.one(p.exp.base) + '</b></span>' +
+      '<span>More corners: <b>' + leanText + '</b></span></div>';
+    var anyMkt = p.lines.some(function (l) { return l.market != null; });
+    html += '<table class="lines"><thead><tr><th>Total corners</th><th>Our chance</th>' +
+      (anyMkt ? '<th>Market</th><th>Diff.</th>' : '') + '</tr></thead><tbody>';
+    p.lines.forEach(function (l) {
+      var cls = l.diff == null ? '' : l.diff >= 0.05 ? 'up' : l.diff <= -0.05 ? 'down' : '';
+      html += '<tr><td>Over ' + l.line + '</td><td>' + U.pct(l.ours) + '</td>' +
+        (anyMkt ? '<td>' + U.pct(l.market) + '</td><td class="' + cls + '">' +
+          (l.diff == null ? '–' : U.points(l.diff)) + '</td>' : '') + '</tr>';
+    });
+    html += '</tbody></table>';
+    html += '<div class="form"><div>' + U.esc(ch.name) + ', last ' + hf.games.length + ' at home: won <b>' + U.one(hf.won) +
+      '</b>, conceded <b>' + U.one(hf.conceded) + '</b> a game</div><div>' + U.esc(ca.name) + ', last ' + af.games.length +
+      ' away: won <b>' + U.one(af.won) + '</b>, conceded <b>' + U.one(af.conceded) + '</b> a game</div></div>';
+    return html + '</article>';
+  }
+
+  function render(which) {
+    var rows = [];
+    U.LEAGUE_ORDER.forEach(function (lg) {
+      var L = D.leagues[lg];
+      if (!L || (which !== 'ALL' && which !== lg)) return;
+      L.upcoming.forEach(function (fx) { rows.push({ lg: lg, L: L, fx: fx }); });
+    });
+    rows.sort(function (a, b) { return a.fx.d.localeCompare(b.fx.d) || U.LEAGUE_ORDER.indexOf(a.lg) - U.LEAGUE_ORDER.indexOf(b.lg); });
+    if (!rows.length) { list.innerHTML = '<p class="empty">No matches in the next eight days.</p>'; return; }
+    var out = '', day = null;
+    rows.forEach(function (r) {
+      var k = U.dayKey(r.fx.d);
+      if (k !== day) { day = k; out += '<h2 class="day">' + U.esc(U.dayLabel(r.fx.d)) + '</h2>'; }
+      out += card(r.lg, r.L, r.fx);
+    });
+    list.innerHTML = out;
+  }
+
+  var chips = document.querySelectorAll('.chip');
+  var saved = null;
+  try { saved = localStorage.getItem('corners_lg'); } catch (e) {}
+  function pick(lg) {
+    chips.forEach(function (c) { c.setAttribute('aria-pressed', String(c.dataset.lg === lg)); });
+    try { localStorage.setItem('corners_lg', lg); } catch (e) {}
+    render(lg);
+  }
+  chips.forEach(function (c) { c.addEventListener('click', function () { pick(c.dataset.lg); }); });
+  pick(saved && /^(ALL|PL|LL|SA)$/.test(saved) ? saved : 'ALL');
+})();
+</script>
+</body>
+</html>

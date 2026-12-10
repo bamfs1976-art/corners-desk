@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corners Desk: club corner records</title>
+<meta name="description" content="Corners won and conceded a game, home and away, for every Premier League, La Liga and Serie A club. 18+ research, not betting advice.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Corners Desk</h1><span class="tag">Club corner records</span></div>
+    <nav class="links"><a href="index.html">This week</a><a href="club.html">Club tables</a><a href="method.html">How it works</a></nav>
+  </header>
+  <p class="notice"><b>18+ research, not betting advice.</b> Past corners do not guarantee future ones.</p>
+  <div class="chips" role="group" aria-label="League" id="chips"></div>
+  <p class="meta" id="meta"></p>
+  <main id="main"><p class="empty">Loading…</p></main>
+  <footer class="foot">
+    <p><b>18+ only.</b> This site is research, not betting advice. Bet only what you're happy to lose. Help: <a href="https://www.begambleaware.org/" rel="noopener">BeGambleAware</a>.</p>
+    <p>This season's league matches only. Match data from Bookings Desk's harvest.</p>
+  </footer>
+</div>
+<script src="assets/core.js"></script>
+<script src="assets/ui.js"></script>
+<script src="data/corners.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CornersCore, U = window.CornersUI;
+  var D = typeof CORNERS !== 'undefined' ? CORNERS : null;
+  var main = document.getElementById('main');
+  if (!D) { main.innerHTML = '<p class="empty">The data file did not load. Try again shortly.</p>'; return; }
+  var q = new URLSearchParams(location.search);
+  var lg = D.leagues[q.get('lg')] ? q.get('lg') : 'PL';
+  var code = q.get('c');
+  var L = D.leagues[lg];
+
+  document.getElementById('chips').innerHTML = U.LEAGUE_ORDER.map(function (k) {
+    return '<a class="chip" href="club.html?lg=' + k + '" aria-pressed="' + (k === lg && !code) + '" style="text-decoration:none">' +
+      U.esc(D.leagues[k].name) + '</a>';
+  }).join('');
+  document.getElementById('meta').textContent = L.name + ' ' + (L.season || '') + '. Data updated ' + U.built(D.built) + ' UK time.';
+
+  function avg(rows, c, venue) {
+    var f = C.form(rows, c, venue, 999);
+    return { n: f.games.length, won: f.won, conceded: f.conceded };
+  }
+
+  if (!code || !L.clubs[code]) {
+    var table = Object.keys(L.clubs).map(function (c) {
+      var all = avg(L.played, c, 'all');
+      return { c: c, all: all, home: avg(L.played, c, 'home'), away: avg(L.played, c, 'away') };
+    }).filter(function (r) { return r.all.n; })
+      .sort(function (a, b) { return (b.all.won - b.all.conceded) - (a.all.won - a.all.conceded); });
+    document.title = 'Corners Desk: ' + L.name + ' corner table';
+    main.innerHTML = '<div class="card scroll"><table class="data"><thead><tr><th class="l">Club</th><th>P</th>' +
+      '<th>Won</th><th>Conceded</th><th>Home won</th><th>Away won</th></tr></thead><tbody>' +
+      table.map(function (r) {
+        return '<tr><td class="l"><span class="team">' + U.crest(L.clubs[r.c]) + U.clubLink(lg, r.c, L.clubs[r.c]) + '</span></td>' +
+          '<td>' + r.all.n + '</td><td>' + U.one(r.all.won) + '</td><td>' + U.one(r.all.conceded) + '</td>' +
+          '<td>' + U.one(r.home.won) + '</td><td>' + U.one(r.away.won) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="meta">Corners a game this season, sorted by corners won minus conceded. Tap a club for its matches.</p>';
+    return;
+  }
+
+  var club = L.clubs[code];
+  document.title = 'Corners Desk: ' + club.name;
+  var all = avg(L.played, code, 'all'), home = avg(L.played, code, 'home'), away = avg(L.played, code, 'away');
+  var games = C.form(L.played, code, 'all', 999).games;
+  main.innerHTML = '<div class="card"><div class="team" style="font-size:1.15rem">' + U.crest(club) + U.esc(club.name) + '</div>' +
+    '<div class="scroll"><table class="data" style="margin-top:10px"><thead><tr><th class="l"></th><th>Games</th><th>Won a game</th><th>Conceded a game</th></tr></thead><tbody>' +
+    [['All', all], ['Home', home], ['Away', away]].map(function (r) {
+      return '<tr><td class="l">' + r[0] + '</td><td>' + r[1].n + '</td><td>' + U.one(r[1].won) + '</td><td>' + U.one(r[1].conceded) + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>' +
+    '<div class="card scroll"><table class="data"><thead><tr><th class="l">Date</th><th class="l">Opponent</th><th>Won</th><th>Conceded</th><th>Total</th></tr></thead><tbody>' +
+    games.map(function (g) {
+      return '<tr><td class="l">' + U.esc(U.shortDate(g.d)) + '</td><td class="l">' + (g.home ? '' : '@ ') +
+        U.clubLink(lg, g.opp, L.clubs[g.opp]) + '</td><td>' + g.won + '</td><td>' + g.conceded + '</td><td>' + (g.won + g.conceded) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<p class="meta"><a href="club.html?lg=' + lg + '">Back to the ' + U.esc(L.name) + ' table</a></p>';
+})();
+</script>
+</body>
+</html>

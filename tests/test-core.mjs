@@ -1,0 +1,73 @@
+// node tests/test-core.mjs
+//
+// 1. Unit checks on assets/core.js.
+// 2. THE CROSS-CHECK: replays research/record.json through the site's own
+//    functions and requires the Python backtest's figures
+//    (research/result.json) to come out. If the page's maths and the tested
+//    maths ever differ, this fails.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import assert from 'node:assert/strict';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+await import(join(root, 'assets', 'core.js'));
+const C = globalThis.CornersCore;
+let n = 0;
+const ok = (cond, msg) => { assert.ok(cond, msg); n++; };
+const near = (a, b, tol, msg) => ok(Math.abs(a - b) <= tol, `${msg}: ${a} v ${b}`);
+
+// ---- unit checks ---------------------------------------------------------
+near(C.lgamma(5), Math.log(24), 1e-12, 'lgamma(5) = ln 4!');
+near(C.lgamma(0.5), Math.log(Math.sqrt(Math.PI)), 1e-12, 'lgamma(0.5)');
+let s = 0; for (let k = 0; k < 200; k++) s += Math.exp(C.nbLogPmf(k, 10.2, 60));
+near(s, 1, 1e-9, 'negative binomial sums to 1');
+let m = 0; for (let k = 0; k < 200; k++) m += k * Math.exp(C.nbLogPmf(k, 10.2, 60));
+near(m, 10.2, 1e-9, 'negative binomial mean is mu');
+ok(C.pOver(9.5, 12) > C.pOver(9.5, 9), 'more expected corners, higher over chance');
+ok(C.pOver(8.5, 10) > C.pOver(10.5, 10), 'a higher line is harder to go over');
+near(C.marketOver(1.647, 2.143), (1 / 1.647) / (1 / 1.647 + 1 / 2.143), 1e-12, 'margin removed in proportion');
+ok(C.marketOver(null, 2) === null && C.marketOver(1, 2) === null, 'missing or invalid prices give no market');
+ok(C.lean({ home: 6, away: 4 }) === 'home' && C.lean({ home: 4, away: 6 }) === 'away', 'lean names the bigger side');
+ok(C.lean({ home: 5, away: 5.1 }) === 'even', 'a gap under 0.25 is even');
+ok(C.lean(null) === null, 'no price, no lean');
+
+const rows = [];
+for (let i = 0; i < 40; i++) rows.push([`2026-08-${String(10 + (i % 20)).padStart(2, '0')}`, i % 2 ? 'AAA' : 'BBB', i % 2 ? 'BBB' : 'CCC', 6, 4]);
+ok(C.expected(C.buildTable(rows.slice(0, 20)), 'AAA', 'BBB') === null, 'under 30 league matches: no price');
+ok(C.expected(C.buildTable(rows), 'AAA', 'ZZZ') === null, 'a club with no games: no price');
+const t = C.buildTable(rows, '2026-08-15');
+ok(rows.filter((r) => r[0] < '2026-08-15').length === t.n, 'only matches before kick-off count');
+const f = C.form([['2026-09-01', 'AAA', 'BBB', 7, 3], ['2026-09-08', 'CCC', 'AAA', 2, 5], ['2026-09-15', 'AAA', 'DDD', 4, 4]], 'AAA', 'home', 5);
+ok(f.games.length === 2 && f.won === 5.5 && f.conceded === 3.5 && f.games[0].opp === 'DDD', 'home form: newest first, averages');
+
+// ---- the cross-check against the Python backtest -------------------------
+const rec = JSON.parse(readFileSync(join(root, 'research', 'record.json'), 'utf8'));
+const want = JSON.parse(readFileSync(join(root, 'research', 'result.json'), 'utf8'));
+ok(want.K === C.K && want.R === C.R, `site constants K=${C.K}, R=${C.R} match the fitted K=${want.K}, R=${want.R}`);
+let nTest = 0, bModel = 0, bBase = 0, right = 0, dec = 0;
+for (const S of rec.seasons) {
+  if (Number(S.season.slice(2, 4)) < 23) continue;
+  const all = S.matches.map((r) => [r[0], r[1], r[2], r[3], r[4]]);
+  for (const r of all) {
+    const e = C.expected(C.buildTable(all, r[0]), r[1], r[2]);
+    if (!e) continue;
+    nTest++;
+    const tot = r[3] + r[4];
+    for (const L of C.LINES) {
+      bModel += (C.pOver(L, e.total) - (tot > L ? 1 : 0)) ** 2;
+      bBase += (C.pOver(L, e.base) - (tot > L ? 1 : 0)) ** 2;
+    }
+    const l = C.lean(e);
+    if (r[3] !== r[4] && l !== 'even') { dec++; right += (l === 'home') === (r[3] > r[4]) ? 1 : 0; }
+  }
+}
+ok(nTest === want.test_matches, `unseen matches ${nTest} v ${want.test_matches}`);
+near(bModel / (4 * nTest), want.brier_model, 5e-7, 'model Brier through core.js');
+near(bBase / (4 * nTest), want.brier_base, 5e-7, 'league-average Brier through core.js');
+ok(dec === want.direction_n, `direction sample ${dec} v ${want.direction_n}`);
+near(right / dec, want.direction_right, 5e-5, 'direction accuracy through core.js');
+
+console.log(`test-core OK: ${n} checks, the site's functions reproduce the backtest ` +
+  `(${nTest} unseen matches, Brier ${want.brier_base} -> ${want.brier_model}, ` +
+  `more-corners side right ${(want.direction_right * 100).toFixed(1)}%)`);

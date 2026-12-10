@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corners Desk: how it works</title>
+<meta name="description" content="How Corners Desk works out its corner chances, how it was tested, and its limits. 18+ research, not betting advice.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Corners Desk</h1><span class="tag">How it works</span></div>
+    <nav class="links"><a href="index.html">This week</a><a href="club.html">Club tables</a><a href="method.html">How it works</a></nav>
+  </header>
+  <p class="notice"><b>18+ research, not betting advice.</b> The edge this model shows in testing is small. Treat every number as one input, not an answer.</p>
+
+  <main class="prose">
+    <h2>What the model does</h2>
+    <p>Each side's expected corners is the league's average for a home (or away) side, adjusted by two things:</p>
+    <ul>
+      <li>how many corners that club wins a game, compared with the league;</li>
+      <li>how many corners the opponent concedes a game, compared with the league.</li>
+    </ul>
+    <p>Early in a season, a few games can mislead. So each club's numbers are pulled towards the league average, as if it had also played <span class="stat" data-k="K">30</span> average games. A match is only priced once the league has 30 games played and both clubs have 5.</p>
+    <p>Total corners spread a little wider than a simple count model expects. So chances for each line use a negative binomial spread, tuned on past seasons.</p>
+
+    <h2>How it was tested</h2>
+    <p>The settings were chosen on five seasons (2018/19 to 2022/23) of the Premier League, La Liga and Serie A. The model was then tested on <span class="stat" data-k="test_matches">2,967</span> matches it had never seen (2023/24 to 2025/26), using only what was known before each kick-off.</p>
+    <ul>
+      <li>Over/under accuracy on lines 8.5 to 11.5 (Brier score, lower is better): <span class="stat" data-k="brier_base">0.2281</span> for the league average, <span class="stat" data-k="brier_model">0.2255</span> for this model. That is about a 1% improvement.</li>
+      <li>It beat the league average in all three leagues. The Premier League gain was the smallest.</li>
+      <li>"More corners" names the side expected to win more corners when the gap is at least a quarter of a corner. It was right <span class="stat" data-k="direction_right">66%</span> of the time, against <span class="stat" data-k="always_home">61%</span> for always picking the home side.</li>
+      <li>Team strength (goal difference) added nothing beyond corners won and conceded, so it is left out.</li>
+    </ul>
+    <p>The test runs on every change to this site, and the site's own code must reproduce its figures exactly. If a change made the model worse than the league average, the site would not update.</p>
+
+    <h2>The market column</h2>
+    <p>Where available, the "Market" column shows the chance implied by a consensus of 2 or 3 bookmakers' total-corners prices, with their margin taken out. "Diff." is our chance minus the market's, in percentage points (green when ours is 5 or more points higher, red when 5 or more lower). A difference is not a reason to bet. The market knows things this model does not, such as team news.</p>
+
+    <h2>Limits</h2>
+    <ul>
+      <li>No team news, line-ups, weather or referee. A changed line-up can move corners a lot.</li>
+      <li>This season's numbers rest on a dozen or so games per club.</li>
+      <li>Corners are noisy. Even a well-calibrated 60% chance loses 4 times in 10.</li>
+    </ul>
+
+    <h2>Data</h2>
+    <p>Past seasons: football-data.co.uk via the DataHub mirror (PDDL). This season: Bookings Desk's match harvest (API-Football). Market prices: Bzzoiro consensus odds, used for derived chances only.</p>
+  </main>
+
+  <footer class="foot">
+    <p><b>18+ only.</b> This site is research, not betting advice. Bet only what you're happy to lose. Help: <a href="https://www.begambleaware.org/" rel="noopener">BeGambleAware</a>.</p>
+  </footer>
+</div>
+<script>
+fetch('research/result.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (R) {
+  if (!R) return;
+  var fmt = {
+    K: function (v) { return String(v); },
+    test_matches: function (v) { return v.toLocaleString('en-GB'); },
+    brier_base: function (v) { return v.toFixed(4); },
+    brier_model: function (v) { return v.toFixed(4); },
+    direction_right: function (v) { return Math.round(v * 100) + '%'; },
+    always_home: function (v) { return Math.round(v * 100) + '%'; }
+  };
+  document.querySelectorAll('[data-k]').forEach(function (el) {
+    var k = el.getAttribute('data-k');
+    if (R[k] != null && fmt[k]) el.textContent = fmt[k](R[k]);
+  });
+}).catch(function () {});
+</script>
+</body>
+</html>

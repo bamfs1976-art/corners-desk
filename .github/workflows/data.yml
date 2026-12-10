@@ -1,0 +1,38 @@
+name: data refresh
+on:
+  schedule:
+    - cron: '23 7 * * *'
+    - cron: '41 16 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Fixtures and corners from Bookings Desk
+        run: python3 scripts/build_data.py
+      - name: Market corners prices (skipped if the key is not set)
+        env:
+          BZZOIRO_API_KEY: ${{ secrets.BZZOIRO_API_KEY }}
+        run: python3 scripts/fetch_odds.py
+      - name: Checks before publishing
+        run: |
+          node tests/test-core.mjs
+          node scripts/check-site.mjs
+      - name: Commit if anything changed
+        run: |
+          git config user.name "corners-desk data"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git commit -m "Data refresh $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
