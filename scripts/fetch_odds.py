@@ -87,6 +87,11 @@ def main():
             for r in rows:
                 if r.get("bookmaker_slug") != "consensus" or r.get("line") is None:
                     continue
+                # HALF LINES ONLY. A whole line (10.0) can land exactly and
+                # return the stake, so its prices do not answer "over or
+                # under"; the site prices .5 lines and nothing else.
+                if float(r["line"]) % 1 != 0.5:
+                    continue
                 cell = lines.setdefault(str(float(r["line"])), {})
                 if r["outcome"] in ("over", "under") and r.get("decimal_odds"):
                     cell[r["outcome"]] = round(float(r["decimal_odds"]), 3)
