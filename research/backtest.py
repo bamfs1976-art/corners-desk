@@ -101,14 +101,16 @@ assert right > home, "naming the side with more expected corners no longer beats
 
 # THE WEEKLY ACCAS. The site builds a 6-fold (or longer) acca for over 8.5,
 # 9.5 and 10.5 total corners from the week's highest model chances, one leg
-# per match. Tested on the unseen seasons, Monday-to-Sunday weeks across the
-# three leagues: the combined chance is the legs' chances multiplied, as the
+# per match, from the weekend's matches (Friday to Sunday). Tested on the
+# unseen seasons, one weekend at a time across the three leagues: the combined chance is the legs' chances multiplied, as the
 # site shows it. The picked legs must go over more often than matches in
 # general, and their chances must stay calibrated (within 3 points), or the
 # site's acca chances are not honest.
 ACCA_LINES, ACCA_FOLDS = (8.5, 9.5, 10.5), (6, 7, 8, 9, 10)
 weeks = {}
 for v in test:
+    if datetime.date.fromisoformat(v["d"]).weekday() < 4:
+        continue
     weeks.setdefault(datetime.date.fromisoformat(v["d"]).isocalendar()[:2], []).append(v)
 acca = {}
 for L in ACCA_LINES:
@@ -126,7 +128,7 @@ for L in ACCA_LINES:
         acca[str(L)]["folds"][str(F)] = dict(weeks=n, predicted=round(pred / n, 4), landed=land,
                                              leg_said=round(legp / (n * F), 4), leg_won=round(legh / (n * F), 4))
         if F == 6:
-            print(f"  over {L} 6-fold: {n} weeks, said {pred / n:.1%} a week, landed {land} ({land / n:.1%}); "
+            print(f"  over {L} 6-fold: {n} weekends, said {pred / n:.1%} a weekend, landed {land} ({land / n:.1%}); "
                   f"legs said {legp / (n * F):.1%}, went over {legh / (n * F):.1%} (all matches {all_rate:.1%})")
             assert legh / (n * F) > all_rate, f"over {L}: the acca legs no longer beat matches in general"
             assert abs(legh - legp) / (n * F) < 0.03, f"over {L}: the acca leg chances are no longer calibrated"

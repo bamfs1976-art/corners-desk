@@ -68,9 +68,12 @@ for (const S of rec.seasons) {
     if (!e) continue;
     nTest++;
     const tot = r[3] + r[4];
-    const wk = isoWeek(r[0]);
-    if (!weeks.has(wk)) weeks.set(wk, []);
-    weeks.get(wk).push({ d: r[0], e, tot });
+    const dow = new Date(r[0] + 'T12:00:00Z').getUTCDay();   // weekend accas: Fri, Sat, Sun only
+    if (dow === 0 || dow >= 5) {
+      const wk = isoWeek(r[0]);
+      if (!weeks.has(wk)) weeks.set(wk, []);
+      weeks.get(wk).push({ d: r[0], e, tot });
+    }
     for (const L of C.LINES) {
       bModel += (C.pOver(L, e.total) - (tot > L ? 1 : 0)) ** 2;
       bBase += (C.pOver(L, e.base) - (tot > L ? 1 : 0)) ** 2;
