@@ -21,7 +21,7 @@ A heavy C with level ends. The ball in its opening is as wide as the ring, so it
 | Ink on dark backgrounds | #e9edf2 | 233, 237, 242 |
 | Green on dark backgrounds | #4cc79a | 76, 199, 154 |
 
-The green is the site's existing accent. White on #0b6e4f has a contrast ratio of 6.5:1, so white text on the green tile passes WCAG AA.
+The green is the site's existing accent. White on #0b6e4f has a contrast ratio of 6.3:1, so white text on the green tile passes WCAG AA.
 For print, ask your printer to match the HEX values. A Pantone match has not been checked.
 
 ## Type
