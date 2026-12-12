@@ -23,6 +23,12 @@ Live: https://cornersdesk.netlify.app
 - `club.html`: corner tables per league, and each club's matches.
 - `method.html`: how it works, the test results (read from `research/result.json`), limits.
 
+## Logo and icons
+
+`brand/kit/` holds the logo files, web icons and the usage guide (`brand/kit/GUIDELINES.md`).
+`brand/build/` holds the scripts that draw them. The site uses `assets/logo.svg`, `assets/logo-dark.svg`
+and the icons in the site root.
+
 ## Data
 
 - `scripts/build_data.py` reads Bookings Desk's published fixtures, per-match corners and club

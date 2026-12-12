@@ -1,0 +1,32 @@
+{
+  "brand": "Corners Desk",
+  "tagline": "Tested corner numbers",
+  "brief": "A research site on football corners for the Premier League, La Liga and Serie A. It should feel calm, honest and analytical. The opposite of loud betting brands.",
+  "adjectives": ["honest", "calm", "analytical", "clear"],
+  "criteria": "Success: no betting or football clichés, recognisable at 16 px, works in one colour, fits the existing site green.",
+  "industry": "consumer-app",
+  "mockups": ["favicon-tab", "app-icon", "website", "social", "sticker", "business-card"],
+  "nav": ["This week", "Weekend accas", "How it works"],
+  "brand_color": "#0b6e4f",
+  "greyscale": false,
+  "symbol_on_tile": "cd-symbol-white.svg",
+  "lockup_on_dark": "cd-horizontal-dark.svg",
+  "tile_color": "#0b6e4f",
+  "designer": "Corners Desk",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "C and ball",
+      "symbol": "cd-symbol-colour.svg",
+      "lockup": "cd-horizontal.svg",
+      "idea": "A heavy C with level ends. The ball in its opening is as wide as the ring: it is the last piece of the C.",
+      "rationale": [
+        "C for Corners, and the ball sits where a corner kick starts",
+        "Reads clearly at 16 px as a browser tab icon",
+        "Two colours: ink for the C, the site's green for the ball"
+      ]
+    }
+  ],
+  "recommendation": "C and ball, in ink and green, with a heavier cut for sizes under 32 px.",
+  "next_steps": ["Icons and header logo added to every page", "Usage guide in brand/kit/GUIDELINES.md"]
+}

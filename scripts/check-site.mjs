@@ -33,7 +33,14 @@ for (const p of pages) {
     assert.ok(existsSync(join(root, m[1])), `${p}: script ${m[1]} is missing`);
   }
   assert.ok(/name="viewport"/.test(html), `${p}: no mobile viewport`);
+  assert.ok(/rel="manifest"/.test(html) && /rel="apple-touch-icon"/.test(html), `${p}: no app icons`);
 }
+
+for (const f of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
+  'maskable-512.png', 'site.webmanifest', 'assets/logo.svg', 'assets/logo-dark.svg']) {
+  assert.ok(existsSync(join(root, f)), `missing ${f}`);
+}
+JSON.parse(readFileSync(join(root, 'site.webmanifest'), 'utf8'));
 
 const ctx = {};
 vm.createContext(ctx);
