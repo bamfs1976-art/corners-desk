@@ -100,6 +100,16 @@
     html += '</tbody></table>';
     if (anyMkt && a.market == null) html += '<p class="empty">Market total left out: not every leg has a price yet.</p>';
     var t = R && R.acca && R.acca[String(line)] && R.acca[String(line)].folds[String(folds)];
+    // Warn when the tested record is thin (under 5 wins) or clearly below what
+    // the model said (landed under 80% as often as predicted).
+    var low = t && t.landed / t.weeks < 0.8 * t.predicted;
+    if (t && (t.landed < 5 || low)) {
+      html += '<p class="warn"><b>Warning: this acca rarely lands.</b> In ' + t.weeks + ' past weekends it ' +
+        (t.landed === 0 ? 'never landed' : 'landed only ' + (t.landed === 1 ? 'once' : t.landed + ' times')) + '.' +
+        (low ? ' The model was too hopeful: it said ' + U.pctFine(t.predicted) + ' a weekend' +
+          (t.landed ? ', but it landed ' + U.pctFine(t.landed / t.weeks) + '.' : '.') : '') +
+        ' Treat the chance shown here as a best case.</p>';
+    }
     if (t) {
       html += '<p class="tested"><b>Tested on ' + t.weeks + ' past weekends</b> (2023/24 to 2025/26, Friday to Sunday): a ' + folds +
         '-fold built this way landed <b>' + t.landed + ' time' + (t.landed === 1 ? '' : 's') + '</b> (' + U.pctFine(t.landed / t.weeks) +
