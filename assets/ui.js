@@ -17,6 +17,20 @@
     var v = Math.round(d * 100);
     return (v > 0 ? '+' : '') + v;
   }
+  /* For small chances (accas): one decimal under 10%, two under 1%. */
+  function pctFine(p) {
+    if (p == null) return '–';
+    var v = p * 100;
+    return (v >= 10 ? Math.round(v) : v >= 1 ? v.toFixed(1) : v.toFixed(2)) + '%';
+  }
+  function oneIn(p) {
+    if (!(p > 0)) return '';
+    var n = 1 / p;
+    return 'about 1 in ' + (n < 20 ? Math.round(n) : Math.round(n / 5) * 5).toLocaleString('en-GB');
+  }
+  function shortDay(iso) {
+    return new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ });
+  }
   function dayLabel(iso) {
     return new Date(iso).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
   }
@@ -44,6 +58,7 @@
 
   root.CornersUI = {
     TZ: TZ, LEAGUE_ORDER: LEAGUE_ORDER, esc: esc, pct: pct, one: one, points: points,
+    pctFine: pctFine, oneIn: oneIn, shortDay: shortDay,
     dayLabel: dayLabel, dayKey: dayKey, time: time, shortDate: shortDate, crest: crest,
     clubLink: clubLink, built: built
   };

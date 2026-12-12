@@ -21,6 +21,8 @@
   var MIN_LEAGUE = 30;   // league matches before any match is priced
   var MIN_TEAM = 5;      // games a club needs before its match is priced
   var LINES = [8.5, 9.5, 10.5, 11.5];
+  var ACCA_LINES = [8.5, 9.5, 10.5];
+  var ACCA_FOLDS = [6, 7, 8, 9, 10];
 
   /* rows: [[date, home, away, homeCorners, awayCorners], ...] already played.
      Only rows dated strictly before `before` count, so a match is priced
@@ -131,8 +133,27 @@
     return { exp: exp, lines: lines, lean: lean(exp) };
   }
 
+  /* A weekly acca for one line: the `folds` matches with the highest model
+     chance of going over, one leg per match. cands: [{d, ours, market}, ...]
+     (market may be null). The combined chance is the legs multiplied, as if
+     the matches were independent; research/backtest.py tests exactly this.
+     null when the week has fewer matches than folds. */
+  function acca(cands, folds) {
+    var picked = (cands || []).filter(function (c) { return c && c.ours != null; })
+      .slice().sort(function (a, b) { return b.ours - a.ours || String(a.d).localeCompare(String(b.d)); })
+      .slice(0, folds);
+    if (!folds || picked.length < folds) return null;
+    var ours = 1, mkt = 1;
+    picked.forEach(function (c) {
+      ours *= c.ours;
+      mkt = mkt == null || c.market == null ? null : mkt * c.market;
+    });
+    return { legs: picked, ours: ours, market: mkt };
+  }
+
   var api = {
     K: K, R: R, MIN_LEAGUE: MIN_LEAGUE, MIN_TEAM: MIN_TEAM, LINES: LINES,
+    ACCA_LINES: ACCA_LINES, ACCA_FOLDS: ACCA_FOLDS, acca: acca,
     buildTable: buildTable, expected: expected, nbLogPmf: nbLogPmf, pOver: pOver,
     marketOver: marketOver, lean: lean, form: form, priceFixture: priceFixture,
     lgamma: lgamma

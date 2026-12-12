@@ -8,6 +8,128 @@
  "direction_right": 0.6642,
  "direction_n": 2433,
  "always_home": 0.6063,
+ "acca": {
+  "8.5": {
+   "all_rate": 0.6171,
+   "folds": {
+    "6": {
+     "weeks": 98,
+     "predicted": 0.1465,
+     "landed": 15,
+     "leg_said": 0.7211,
+     "leg_won": 0.7466
+    },
+    "7": {
+     "weeks": 98,
+     "predicted": 0.1019,
+     "landed": 12,
+     "leg_said": 0.7157,
+     "leg_won": 0.7303
+    },
+    "8": {
+     "weeks": 98,
+     "predicted": 0.0703,
+     "landed": 8,
+     "leg_said": 0.7106,
+     "leg_won": 0.7258
+    },
+    "9": {
+     "weeks": 98,
+     "predicted": 0.0481,
+     "landed": 5,
+     "leg_said": 0.7059,
+     "leg_won": 0.7154
+    },
+    "10": {
+     "weeks": 98,
+     "predicted": 0.0325,
+     "landed": 4,
+     "leg_said": 0.701,
+     "leg_won": 0.7153
+    }
+   }
+  },
+  "9.5": {
+   "all_rate": 0.5012,
+   "folds": {
+    "6": {
+     "weeks": 98,
+     "predicted": 0.0578,
+     "landed": 3,
+     "leg_said": 0.614,
+     "leg_won": 0.619
+    },
+    "7": {
+     "weeks": 98,
+     "predicted": 0.034,
+     "landed": 2,
+     "leg_said": 0.6077,
+     "leg_won": 0.6064
+    },
+    "8": {
+     "weeks": 98,
+     "predicted": 0.0199,
+     "landed": 1,
+     "leg_said": 0.6019,
+     "leg_won": 0.602
+    },
+    "9": {
+     "weeks": 98,
+     "predicted": 0.0115,
+     "landed": 0,
+     "leg_said": 0.5965,
+     "leg_won": 0.5941
+    },
+    "10": {
+     "weeks": 98,
+     "predicted": 0.0065,
+     "landed": 0,
+     "leg_said": 0.591,
+     "leg_won": 0.5888
+    }
+   }
+  },
+  "10.5": {
+   "all_rate": 0.3913,
+   "folds": {
+    "6": {
+     "weeks": 98,
+     "predicted": 0.0182,
+     "landed": 1,
+     "leg_said": 0.502,
+     "leg_won": 0.5136
+    },
+    "7": {
+     "weeks": 98,
+     "predicted": 0.0087,
+     "landed": 1,
+     "leg_said": 0.4953,
+     "leg_won": 0.5
+    },
+    "8": {
+     "weeks": 98,
+     "predicted": 0.0042,
+     "landed": 0,
+     "leg_said": 0.4893,
+     "leg_won": 0.4974
+    },
+    "9": {
+     "weeks": 98,
+     "predicted": 0.002,
+     "landed": 0,
+     "leg_said": 0.4836,
+     "leg_won": 0.4887
+    },
+    "10": {
+     "weeks": 98,
+     "predicted": 0.0009,
+     "landed": 0,
+     "leg_said": 0.4779,
+     "leg_won": 0.4755
+    }
+   }
+  }
+ },
  "by_league": {
   "PL": {
    "n": 989,

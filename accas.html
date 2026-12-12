@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corners Desk: weekly corner accas</title>
+<meta name="description" content="This week's 6-fold and longer total-corners accas, over 8.5, 9.5 and 10.5, with tested chances. 18+ research, not betting advice.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Corners Desk</h1><span class="tag">Weekly accas</span></div>
+    <nav class="links"><a href="index.html">This week</a><a href="accas.html">Weekly accas</a><a href="club.html">Club tables</a><a href="method.html">How it works</a></nav>
+  </header>
+
+  <p class="notice"><b>18+ research, not betting advice.</b> An acca only wins if every leg wins, so the chances multiply. Six legs at 70% each land about 1 week in 8. Each acca below shows how often the same kind of acca landed in past seasons.</p>
+
+  <div class="chips" role="group" aria-label="Number of legs" id="folds"><span class="chip-label">Legs:</span></div>
+  <p class="meta" id="meta"></p>
+  <main id="list"><p class="empty">Loading…</p></main>
+
+  <footer class="foot">
+    <p><b>18+ only.</b> This site is research, not betting advice. Bet only what you're happy to lose. Help: <a href="https://www.begambleaware.org/" rel="noopener">BeGambleAware</a>.</p>
+    <p>How the legs are picked: every Premier League, La Liga and Serie A match kicking off in the next 7 days, ranked by our chance of going over the line, one leg per match. The combined chance treats the matches as independent. Market chances come from consensus total-corners prices (Bzzoiro), margin removed. Times are UK time.</p>
+  </footer>
+</div>
+<script src="assets/core.js"></script>
+<script src="assets/ui.js"></script>
+<script src="data/corners.js"></script>
+<script src="data/odds.js" onerror="window.ODDS=null"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.CornersCore, U = window.CornersUI;
+  var D = typeof CORNERS !== 'undefined' ? CORNERS : null;
+  var O = typeof ODDS !== 'undefined' && ODDS ? ODDS.fixtures || {} : {};
+  var list = document.getElementById('list');
+  if (!D) { list.innerHTML = '<p class="empty">The data file did not load. Try again shortly.</p>'; return; }
+
+  var now = Date.now(), until = now + 7 * 864e5;
+  var cands = [];
+  U.LEAGUE_ORDER.forEach(function (lg) {
+    var L = D.leagues[lg];
+    if (!L) return;
+    L.upcoming.forEach(function (fx) {
+      var t = Date.parse(fx.d);
+      if (!(t > now && t <= until)) return;
+      var p = C.priceFixture(L.played, fx, O[String(fx.id)]);
+      if (p) cands.push({ lg: lg, L: L, fx: fx, d: fx.d, p: p });
+    });
+  });
+
+  document.getElementById('meta').textContent = cands.length + ' priced matches in the next 7 days. Data updated ' +
+    U.built(D.built) + ' UK time' + (typeof ODDS !== 'undefined' && ODDS ? '. Market prices ' + U.built(ODDS.built) + '.' : '. No market prices yet.');
+
+  var R = null;  // research/result.json, for the tested record
+
+  function legsFor(line) {
+    return cands.map(function (c) {
+      var l = c.p.lines.filter(function (x) { return x.line === line; })[0];
+      return { d: c.d, ours: l.ours, market: l.market, c: c };
+    });
+  }
+
+  function card(line, folds) {
+    var a = C.acca(legsFor(line), folds);
+    var need = Math.floor(line) + 1;
+    var html = '<article class="card acca"><h2>Over ' + line + ' corners, ' + folds + '-fold</h2>' +
+      '<p class="sub">Each match needs ' + need + ' or more corners in total.</p>';
+    if (!a) {
+      return html + '<p class="empty">Only ' + cands.length + ' priced matches this week, not enough for ' + folds + ' legs.</p></article>';
+    }
+    html += '<div class="summary"><span>Our chance all ' + folds + ' land <span class="big">' + U.pctFine(a.ours) + '</span> ' +
+      U.esc(U.oneIn(a.ours)) + '</span>' +
+      (a.market != null ? '<span>Market <b>' + U.pctFine(a.market) + '</b></span>' : '') + '</div>';
+    var anyMkt = a.legs.some(function (g) { return g.market != null; });
+    html += '<table class="lines"><thead><tr><th>Match</th><th>Kick-off</th><th>Our chance</th>' +
+      (anyMkt ? '<th>Market</th>' : '') + '</tr></thead><tbody>';
+    a.legs.forEach(function (g) {
+      var c = g.c, ch = c.L.clubs[c.fx.h], ca = c.L.clubs[c.fx.a];
+      html += '<tr><td class="l">' + U.esc(ch.name) + ' v ' + U.esc(ca.name) + '<span class="lg">' + U.esc(c.lg) + '</span></td>' +
+        '<td class="when">' + U.esc(U.shortDay(c.fx.d)) + (c.fx.tbc ? ', TBC' : ' ' + U.time(c.fx.d)) + '</td>' +
+        '<td>' + U.pct(g.ours) + '</td>' + (anyMkt ? '<td>' + U.pct(g.market) + '</td>' : '') + '</tr>';
+    });
+    html += '</tbody></table>';
+    if (anyMkt && a.market == null) html += '<p class="empty">Market total left out: not every leg has a price yet.</p>';
+    var t = R && R.acca && R.acca[String(line)] && R.acca[String(line)].folds[String(folds)];
+    if (t) {
+      html += '<p class="tested"><b>Tested on ' + t.weeks + ' past weeks</b> (2023/24 to 2025/26, Monday to Sunday): a ' + folds +
+        '-fold built this way landed <b>' + t.landed + ' time' + (t.landed === 1 ? '' : 's') + '</b> (' + U.pctFine(t.landed / t.weeks) +
+        '). We said ' + U.pctFine(t.predicted) + ' a week on average. Single legs went over ' + U.pct(t.leg_won) +
+        ' of the time, against ' + U.pct(R.acca[String(line)].all_rate) + ' for all matches.</p>';
+    }
+    return html + '</article>';
+  }
+
+  var saved = null;
+  try { saved = Number(localStorage.getItem('corners_folds')); } catch (e) {}
+  var box = document.getElementById('folds'), current = C.ACCA_FOLDS.indexOf(saved) >= 0 ? saved : C.ACCA_FOLDS[0];
+  C.ACCA_FOLDS.forEach(function (f) {
+    var b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.dataset.f = String(f); b.textContent = f;
+    b.addEventListener('click', function () { pick(f); });
+    box.appendChild(b);
+  });
+  function render() {
+    list.innerHTML = C.ACCA_LINES.map(function (line) { return card(line, current); }).join('');
+  }
+  function pick(f) {
+    current = f;
+    box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(Number(b.dataset.f) === f)); });
+    try { localStorage.setItem('corners_folds', String(f)); } catch (e) {}
+    render();
+  }
+  pick(current);
+  fetch('research/result.json').then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { if (j) { R = j; render(); } }).catch(function () {});
+})();
+</script>
+</body>
+</html>

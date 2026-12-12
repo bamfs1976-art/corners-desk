@@ -16,6 +16,9 @@ Live: https://cornersdesk.netlify.app
 
 - `index.html`: this week's matches. Expected corners each side, chances on 8.5 to 11.5 total
   corners, the market's chance where Bzzoiro has a price, and which side should win more corners.
+- `accas.html`: weekly accas for over 8.5, 9.5 and 10.5 total corners, 6 to 10 legs. Legs are the
+  matches in the next 7 days with the highest model chance, one per match. Shows the combined chance,
+  the market's where every leg has a price, and how the same acca did in the backtest.
 - `club.html`: corner tables per league, and each club's matches.
 - `method.html`: how it works, the test results (read from `research/result.json`), limits.
 

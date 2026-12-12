@@ -74,6 +74,13 @@ footer.foot p { margin: 6px 0; }
 .prose p, .prose li { max-width: 68ch; }
 .prose h2 { font-size: 1.1rem; margin: 24px 0 6px; }
 .stat { font-variant-numeric: tabular-nums; font-weight: 600; }
+.acca h2 { font-size: 1.05rem; margin: 0 0 2px; }
+.acca .sub { color: var(--muted); font-size: .85rem; margin: 0 0 8px; }
+.acca .big { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.acca .tested { background: var(--chip); border-radius: 8px; padding: 8px 10px; font-size: .85rem; margin: 10px 0 0; }
+table.lines td.l .lg { margin-left: 6px; }
+table.lines td.when { color: var(--muted); white-space: nowrap; }
+.chip-label { color: var(--muted); font-size: .85rem; align-self: center; }
 @media (max-width: 420px) {
   .form { grid-template-columns: 1fr; }
 }

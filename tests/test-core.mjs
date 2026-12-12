@@ -41,11 +41,25 @@ ok(rows.filter((r) => r[0] < '2026-08-15').length === t.n, 'only matches before 
 const f = C.form([['2026-09-01', 'AAA', 'BBB', 7, 3], ['2026-09-08', 'CCC', 'AAA', 2, 5], ['2026-09-15', 'AAA', 'DDD', 4, 4]], 'AAA', 'home', 5);
 ok(f.games.length === 2 && f.won === 5.5 && f.conceded === 3.5 && f.games[0].opp === 'DDD', 'home form: newest first, averages');
 
+const a3 = C.acca([{ d: '1', ours: 0.5, market: 0.4 }, { d: '2', ours: 0.9, market: 0.8 }, { d: '3', ours: 0.7, market: null }], 2);
+ok(a3.legs[0].ours === 0.9 && a3.legs[1].ours === 0.7, 'acca takes the highest chances first');
+near(a3.ours, 0.63, 1e-12, 'acca chance is the legs multiplied');
+ok(a3.market === null, 'acca market needs a price on every leg');
+near(C.acca([{ d: '1', ours: 0.5, market: 0.4 }, { d: '2', ours: 0.9, market: 0.8 }], 2).market, 0.32, 1e-12, 'acca market multiplied');
+ok(C.acca([{ d: '1', ours: 0.5 }], 2) === null, 'too few matches: no acca');
+
 // ---- the cross-check against the Python backtest -------------------------
 const rec = JSON.parse(readFileSync(join(root, 'research', 'record.json'), 'utf8'));
 const want = JSON.parse(readFileSync(join(root, 'research', 'result.json'), 'utf8'));
 ok(want.K === C.K && want.R === C.R, `site constants K=${C.K}, R=${C.R} match the fitted K=${want.K}, R=${want.R}`);
 let nTest = 0, bModel = 0, bBase = 0, right = 0, dec = 0;
+const weeks = new Map();
+const isoWeek = (d) => {
+  const t = new Date(d + 'T12:00:00Z'), day = (t.getUTCDay() + 6) % 7;
+  t.setUTCDate(t.getUTCDate() - day + 3);
+  const y = t.getUTCFullYear(), first = new Date(Date.UTC(y, 0, 4));
+  return `${y}-${String(1 + Math.round(((t - first) / 864e5 - 3 + ((first.getUTCDay() + 6) % 7)) / 7)).padStart(2, '0')}`;
+};
 for (const S of rec.seasons) {
   if (Number(S.season.slice(2, 4)) < 23) continue;
   const all = S.matches.map((r) => [r[0], r[1], r[2], r[3], r[4]]);
@@ -54,6 +68,9 @@ for (const S of rec.seasons) {
     if (!e) continue;
     nTest++;
     const tot = r[3] + r[4];
+    const wk = isoWeek(r[0]);
+    if (!weeks.has(wk)) weeks.set(wk, []);
+    weeks.get(wk).push({ d: r[0], e, tot });
     for (const L of C.LINES) {
       bModel += (C.pOver(L, e.total) - (tot > L ? 1 : 0)) ** 2;
       bBase += (C.pOver(L, e.base) - (tot > L ? 1 : 0)) ** 2;
@@ -67,6 +84,21 @@ near(bModel / (4 * nTest), want.brier_model, 5e-7, 'model Brier through core.js'
 near(bBase / (4 * nTest), want.brier_base, 5e-7, 'league-average Brier through core.js');
 ok(dec === want.direction_n, `direction sample ${dec} v ${want.direction_n}`);
 near(right / dec, want.direction_right, 5e-5, 'direction accuracy through core.js');
+
+// The weekly accas, rebuilt through C.acca, must match the backtest.
+for (const L of C.ACCA_LINES) {
+  for (const F of C.ACCA_FOLDS) {
+    const w = want.acca[String(L)].folds[String(F)];
+    let nw = 0, pred = 0, land = 0;
+    for (const vs of weeks.values()) {
+      const a = C.acca(vs.map((v) => ({ d: v.d, ours: C.pOver(L, v.e.total), tot: v.tot })), F);
+      if (!a) continue;
+      nw++; pred += a.ours; land += a.legs.every((g) => g.tot > L) ? 1 : 0;
+    }
+    ok(nw === w.weeks && land === w.landed, `over ${L} ${F}-fold: ${land} of ${nw} weeks v ${w.landed} of ${w.weeks}`);
+    near(pred / nw, w.predicted, 5e-5, `over ${L} ${F}-fold average chance through core.js`);
+  }
+}
 
 console.log(`test-core OK: ${n} checks, the site's functions reproduce the backtest ` +
   `(${nTest} unseen matches, Brier ${want.brier_base} -> ${want.brier_model}, ` +
